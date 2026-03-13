@@ -60,16 +60,49 @@ static void get_area_from_screenshot(
     area.y += 1;
     area.h -= 2;
     area.w -= 2;
-
-    struct scrcpy_buffer    *scrcpy_buffer = query_screenshot(state, area);
+	
+	// Hyprland Rotated Monitor Fix
+	
+    // Hyprland's capture_output_region returns black buffers for regions with
+    // non-zero offsets on rotated outputs. Work around by capturing from the
+    // origin and filtering detected targets to the window area.
+    struct rect              capture_area    = area;
     enum wl_output_transform output_transform =
         state->current_output->transform;
+    const char *current_desktop = getenv("XDG_CURRENT_DESKTOP");
+    bool        fullcap         = current_desktop &&
+                   strcmp(current_desktop, "Hyprland") == 0 &&
+                   output_transform != WL_OUTPUT_TRANSFORM_NORMAL;
+
+    if (fullcap) {
+        capture_area.w += capture_area.x;
+        capture_area.h += capture_area.y;
+        capture_area.x  = 0;
+        capture_area.y  = 0;
+    }
+
+    struct scrcpy_buffer *scrcpy_buffer =
+        query_screenshot(state, capture_area);
     ms->num_areas = compute_target_from_img_buffer(
         scrcpy_buffer->data, scrcpy_buffer->height, scrcpy_buffer->width,
-        scrcpy_buffer->stride, scrcpy_buffer->format, output_transform, area,
-        &ms->areas
+        scrcpy_buffer->stride, scrcpy_buffer->format, output_transform,
+        capture_area, &ms->areas
     );
     destroy_scrcpy_buffer(scrcpy_buffer);
+
+    if (fullcap && ms->num_areas > 0) {
+        int count = 0;
+        for (int i = 0; i < ms->num_areas; i++) {
+            struct rect *r = &ms->areas[i];
+            int cx = r->x + r->w / 2;
+            int cy = r->y + r->h / 2;
+            if (cx >= area.x && cx <= area.x + area.w &&
+                cy >= area.y && cy <= area.y + area.h) {
+                ms->areas[count++] = ms->areas[i];
+            }
+        }
+        ms->num_areas = count;
+    }
 }
 
 #endif
