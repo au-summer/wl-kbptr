@@ -1,9 +1,15 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 #include "target_detection.h"
 
 #include "log.h"
 
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
+// OpenCV 5 moved `cv::boundingRect` out of `imgproc.hpp`.
+#if __has_include(<opencv2/geometry/2d.hpp>)
+#include <opencv2/geometry/2d.hpp>
+#endif
 #include <pixman.h>
 #include <stdint.h>
 #include <stdlib.h>

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 #ifndef __STATE_H_INCLUDED__
 #define __STATE_H_INCLUDED__
 
@@ -136,6 +138,10 @@ struct state {
     void                          *mode_states[MAX_NUM_MODES];
     int                            current_mode;
     enum click                     click;
+    bool                           drag;
+    int32_t                        drag_start_x;
+    int32_t                        drag_start_y;
+    int                            drag_phase;
 };
 
 #endif

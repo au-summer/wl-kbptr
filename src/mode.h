@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 #ifndef __MODE_H_INCLUDED__
 #define __MODE_H_INCLUDED__
 
@@ -14,6 +16,10 @@ struct mode_interface {
     bool (*key)(struct state *, void *mode_state, xkb_keysym_t, char *text);
     void (*render)(struct state *, void *mode_state, cairo_t *);
     void (*free)(void *mode_state);
+    // Called when the selection is restarted for a second drag pick.
+    // Should reset the mode to its initial state without re-doing setup
+    // (e.g., clear label selections but keep loaded areas).
+    void (*restart)(struct state *, void *mode_state);
 };
 
 extern struct mode_interface *mode_interfaces[];
